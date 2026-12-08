@@ -393,11 +393,11 @@ h1, h2, h3, p {
 }
 
 .cave-card {
-  width: 92px;
-  min-width: 92px;
-  height: 124px;
+  width: 86px;
+  min-width: 86px;
+  height: 104px;
   border-radius: var(--radius-md);
-  padding: 8px 6px;
+  padding: 6px 5px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -582,9 +582,9 @@ h1, h2, h3, p {
 /* Reveal List */
 .reveal-list {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  margin: 8px 0 12px;
+  margin: 6px 0 10px;
 }
 
 .reveal-row {
@@ -592,30 +592,21 @@ h1, h2, h3, p {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
+  min-width: 0;
+  overflow: hidden;
   background: var(--bg-surface-2);
-  padding: 7px 9px;
+  padding: 6px 7px;
   border-radius: var(--radius-sm);
-  font-size: 0.86rem;
+  font-size: 0.78rem;
   animation: popIn 0.22s ease-out;
 }
 
-.sticky-action-bar {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 480px;
-  padding: 12px 14px 14px;
-  background: linear-gradient(180deg, rgba(20, 23, 30, 0) 0%, var(--bg-page) 30%);
-  z-index: 50;
-}
-
 .action-pill {
-  padding: 4px 10px;
+  padding: 3px 6px;
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: 0.72rem;
   font-weight: 800;
+  flex-shrink: 0;
 }
 
 .action-pill.continue {

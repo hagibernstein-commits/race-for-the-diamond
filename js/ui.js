@@ -177,6 +177,7 @@ rulesModal.addEventListener('click', (e) => {
 /* ---------- Render Router ---------- */
 function render() {
   applyDir();
+  window.scrollTo(0, 0);
   if (!gameState) {
     renderSetup();
     return;
@@ -618,19 +619,17 @@ function renderRevealArea() {
   );
 
   return `
-    <section class="panel" style="margin-bottom:76px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-        <h2 class="panel-title" style="color:var(--text-main);font-size:1.05rem;margin:0;">${s.revealTitle}</h2>
-      </div>
+    <section class="panel" style="padding:12px 14px;">
+      <h2 class="panel-title" style="color:var(--text-main);font-size:1rem;margin-bottom:6px;">${s.revealTitle}</h2>
       <div class="reveal-list">
         ${participants
           .map((p) => {
             const isRet = summary.returningIds.includes(p.id);
             return `
               <div class="reveal-row">
-                <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-                  <span class="player-dot" style="background:${p.color};"></span>
-                  <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.isAI ? '🤖 ' : ''}${escapeHtml(p.name)}</strong>
+                <div style="display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;">
+                  <span class="player-dot" style="background:${p.color};width:10px;height:10px;"></span>
+                  <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.isAI ? '🤖' : ''}${escapeHtml(p.name)}</strong>
                 </div>
                 <span class="action-pill ${isRet ? 'return' : 'continue'}">
                   ${isRet ? s.choseReturn : s.choseContinue}
@@ -640,10 +639,8 @@ function renderRevealArea() {
           })
           .join('')}
       </div>
-    </section>
-    <div class="sticky-action-bar">
       <button id="btn-draw-next" class="btn btn-primary btn-lg btn-block">${s.drawNextBtn}</button>
-    </div>
+    </section>
   `;
 }
 
