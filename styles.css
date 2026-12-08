@@ -333,29 +333,29 @@ h1, h2, h3, p {
 }
 
 .hazards-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 8px 12px;
+  padding: 6px 8px;
 }
 
 .hazard-pill {
-  flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: 2px;
+  padding: 5px 2px;
   border-radius: var(--radius-sm);
-  font-size: 0.85rem;
+  font-size: 0.72rem;
   font-weight: 700;
   background: var(--bg-surface-2);
   color: var(--text-muted);
   opacity: 0.45;
+  text-align: center;
 }
 
 .hazard-pill.active {
@@ -581,20 +581,29 @@ h1, h2, h3, p {
 
 /* Reveal List */
 .reveal-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 10px 0 14px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin: 8px 0 12px;
 }
 
 .reveal-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
   background: var(--bg-surface-2);
-  padding: 10px 12px;
+  padding: 7px 9px;
   border-radius: var(--radius-sm);
+  font-size: 0.86rem;
   animation: popIn 0.22s ease-out;
+}
+
+.sticky-action-bar {
+  position: sticky;
+  bottom: 8px;
+  z-index: 20;
+  padding-top: 4px;
 }
 
 .action-pill {

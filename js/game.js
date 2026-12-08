@@ -1,5 +1,5 @@
 export const TREASURE_VALUES = [1, 2, 3, 4, 5, 5, 7, 7, 9, 11, 11, 13, 14, 15, 17];
-export const HAZARD_TYPES = ['fire', 'rocks', 'snakes'];
+export const HAZARD_TYPES = ['fire', 'rocks', 'snakes', 'scorpions', 'mummies'];
 export const RELIC_VALUES = [5, 7, 8, 10, 12];
 
 export function shuffle(array, rng = Math.random) {

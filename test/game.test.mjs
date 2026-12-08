@@ -22,8 +22,8 @@ assert.equal(game.players.length, 8);
 assert.equal(game.totalExpeditions, 5);
 assert.equal(game.currentExpedition, 1);
 assert.equal(game.path.length, 1);
-// Deck started with 15 treasure + 9 hazard + 1 relic = 25, minus 1 drawn = 24
-assert.equal(game.deck.length, 24);
+// Deck started with 15 treasure + 15 hazard + 1 relic = 31, minus 1 drawn = 30
+assert.equal(game.deck.length, 30);
 
 // 2. Test Treasure division & remainder with 3 players
 const g2 = createGame({

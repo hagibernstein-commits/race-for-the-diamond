@@ -22,15 +22,38 @@ export function chooseAIMove(state, player, rng = Math.random) {
   }
 
   if (difficulty === 'medium') {
-    // Medium: counts revealed hazards, fixed pocket threshold, returns if relic is on path
-    if (uncollectedRelics.length > 0 && cardsCount >= 2) {
+    // Medium: counts revealed hazards, factors in remaining players (inCaveCount),
+    // and avoids all bots bailing in lockstep on the exact same turn.
+    if (warnings === 0) {
+      // 0% collapse risk: never return unless there's a huge solo-snipe opportunity
+      const relicVal = uncollectedRelics.reduce((s, r) => s + r.value, 0);
+      if (inCaveCount <= 2 && relicVal > 0 && pocket + pathGems >= 10) {
+        return 'return';
+      }
+      return 'continue';
+    }
+
+    const expectedPathShare = Math.floor(pathGems / Math.max(1, inCaveCount));
+    const guaranteedIfReturn = pocket + expectedPathShare;
+    const relicVal = uncollectedRelics.reduce((s, r) => s + r.value, 0);
+
+    // If few players remain in cave, each treasure card is worth much more, so push deeper!
+    const soloBonus = inCaveCount === 1 ? 6 : inCaveCount === 2 ? 3 : 0;
+    // Slight per-decision jitter (-2..+2) so Medium bots don't all return on the exact same card
+    const jitter = Math.floor(rng() * 5) - 2;
+
+    if (relicVal > 0 && inCaveCount <= 2 && warnings >= 1 && guaranteedIfReturn >= 4) {
       return 'return';
     }
-    const threshold = warnings === 0 ? 11 : warnings === 1 ? 8 : 5;
-    if (pocket + Math.floor(pathGems / Math.max(1, inCaveCount)) >= threshold) {
+
+    // With 5 hazard types (15 cards), 1 warning = ~7-9% collapse risk, 2 = ~15-18%, 3+ = ~25%+
+    const baseThreshold = warnings === 1 ? 13 : warnings === 2 ? 9 : warnings === 3 ? 6 : 4;
+    const targetThreshold = Math.max(3, baseThreshold + soloBonus + jitter);
+
+    if (guaranteedIfReturn >= targetThreshold) {
       return 'return';
     }
-    if (warnings >= 3 && pocket >= 3) {
+    if (warnings >= 3 && guaranteedIfReturn >= 4 && rng() < 0.7) {
       return 'return';
     }
     return 'continue';

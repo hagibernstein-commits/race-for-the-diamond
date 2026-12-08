@@ -124,6 +124,21 @@ function svgHazard(type, size = 26) {
       <polygon points="2,19 5,13 10,15 11,19" fill="#CBD5E1"/>
     </svg>`;
   }
+  if (type === 'scorpions') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 18C15 18 17 16 17 13C17 10 15 8 15 5C15 3.5 16 2.5 17.5 2.5" stroke="#FB923C" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="10.5" cy="14" rx="4.5" ry="3" fill="#EA580C"/>
+      <path d="M7 11L4 8M7 17L4 20M10 11L9 7" stroke="#FB923C" stroke-width="2" stroke-linecap="round"/>
+    </svg>`;
+  }
+  if (type === 'mummies') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="11" r="7" fill="#E2E8F0"/>
+      <path d="M6 9H18M5.5 13H18.5M7 16H17" stroke="#94A3B8" stroke-width="1.6"/>
+      <circle cx="9.5" cy="10.5" r="1.4" fill="#F43F5E"/>
+      <circle cx="14.5" cy="10.5" r="1.4" fill="#F43F5E"/>
+    </svg>`;
+  }
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M6 19C6 15 10 15 10 12C10 9 6 9 6 6C6 4 8 3 11 3C14 3 16 5 16 7C16 9 13 10 13 13C13 16 18 15 18 19" stroke="#4ADE80" stroke-width="3" stroke-linecap="round"/>
     <circle cx="10.5" cy="5.5" r="1" fill="#0F172A"/>
@@ -134,6 +149,8 @@ function hazardLabel(type) {
   const s = t();
   if (type === 'fire') return s.hazardFire;
   if (type === 'rocks') return s.hazardRocks;
+  if (type === 'scorpions') return s.hazardScorpions;
+  if (type === 'mummies') return s.hazardMummies;
   return s.hazardSnakes;
 }
 
@@ -440,11 +457,11 @@ function renderCave() {
     </div>
 
     <div class="hazards-strip" aria-label="${s.warningsLabel}">
-      ${['fire', 'rocks', 'snakes']
+      ${['fire', 'rocks', 'snakes', 'scorpions', 'mummies']
         .map((h) => {
           const active = gameState.revealedHazards.includes(h);
           return `<div class="hazard-pill ${active ? 'active' : ''}">
-            ${svgHazard(h, 20)}
+            ${svgHazard(h, 18)}
             <span>${hazardLabel(h)}</span>
           </div>`;
         })
@@ -598,16 +615,19 @@ function renderRevealArea() {
 
   return `
     <section class="panel">
-      <h2 class="panel-title" style="color:var(--text-main);font-size:1.1rem;">${s.revealTitle}</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <h2 class="panel-title" style="color:var(--text-main);font-size:1.05rem;margin:0;">${s.revealTitle}</h2>
+      </div>
+      <button id="btn-draw-next" class="btn btn-primary btn-lg btn-block" style="margin-bottom:10px;">${s.drawNextBtn}</button>
       <div class="reveal-list">
         ${participants
           .map((p) => {
             const isRet = summary.returningIds.includes(p.id);
             return `
               <div class="reveal-row">
-                <div style="display:flex;align-items:center;gap:8px;">
+                <div style="display:flex;align-items:center;gap:6px;min-width:0;">
                   <span class="player-dot" style="background:${p.color};"></span>
-                  <strong>${p.isAI ? '🤖 ' : ''}${escapeHtml(p.name)}</strong>
+                  <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.isAI ? '🤖 ' : ''}${escapeHtml(p.name)}</strong>
                 </div>
                 <span class="action-pill ${isRet ? 'return' : 'continue'}">
                   ${isRet ? s.choseReturn : s.choseContinue}
@@ -617,7 +637,6 @@ function renderRevealArea() {
           })
           .join('')}
       </div>
-      <button id="btn-draw-next" class="btn btn-primary btn-lg btn-block">${s.drawNextBtn}</button>
     </section>
   `;
 }
@@ -778,10 +797,10 @@ function renderSummary() {
                     <span class="player-dot" style="background:${p.color};"></span>
                     <strong style="font-size:1.05rem;">${p.isAI ? '🤖 ' : ''}${escapeHtml(p.name)}</strong>
                   </div>
-                  <div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;display:flex;gap:10px;">
-                    <span>${svgDiamond(14)} ×${diamonds}</span>
-                    <span>${svgRuby(14)} ×${rubies}</span>
-                    ${relicPts > 0 ? `<span>${svgRelic(14)} +${relicPts}</span>` : ''}
+                  <div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:8px;">
+                    <span>${svgDiamond(14)} ${diamonds}×5 (${diamonds * 5})</span>
+                    <span>${svgRuby(14)} ${rubies}×1 (${rubies})</span>
+                    ${relicPts > 0 ? `<span>${svgRelic(14)} ${p.relics.join('+')} (${relicPts})</span>` : ''}
                   </div>
                 </div>
                 <span class="total-score-pill">${total} ${s.pointsLabel}</span>
