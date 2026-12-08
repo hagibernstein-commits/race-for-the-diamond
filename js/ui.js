@@ -488,8 +488,11 @@ function renderCave() {
         <span>${s.pathGemsLabel}: <strong style="color:#FDA4AF;">${pathGems}</strong></span>
         <span>${gameState.path.length === 1 && lang === 'he' ? 'קלף 1' : `${gameState.path.length} ${lang === 'he' ? 'קלפים' : gameState.path.length === 1 ? 'card' : 'cards'}`}</span>
       </div>
-      <div id="path-scroll" class="path-scroll">
-        ${gameState.path.map((card) => renderPathCard(card)).join('')}
+      <div class="path-scroll-wrap">
+        <div id="path-scroll" class="path-scroll">
+          ${gameState.path.map((card) => renderPathCard(card)).join('')}
+        </div>
+        ${gameState.path.length >= 4 ? `<div class="path-scroll-fade" aria-hidden="true">${lang === 'he' ? '‹' : '›'}</div>` : ''}
       </div>
     </div>
 

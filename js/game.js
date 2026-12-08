@@ -40,7 +40,14 @@ export function createGame(config) {
     ? RELIC_VALUES.map((val, idx) => ({ id: `r_${idx + 1}`, type: 'relic', value: val }))
     : [];
 
-const PERSONALITIES = ['cautious', 'balanced', 'bold'];
+const PERSONALITIES = [
+  'very_cautious',
+  'cautious',
+  'balanced',
+  'swing',
+  'bold',
+  'very_bold'
+];
 
   const gamePlayers = players.map((p, idx) => ({
     id: p.id || `p_${idx + 1}`,
@@ -49,6 +56,7 @@ const PERSONALITIES = ['cautious', 'balanced', 'bold'];
     isAI: Boolean(p.isAI),
     aiDifficulty: p.aiDifficulty || null,
     personality: p.personality || PERSONALITIES[idx % PERSONALITIES.length],
+    aiBias: typeof p.aiBias === 'number' ? p.aiBias : (Math.random() - 0.5) * 2,
     chest: 0,
     relics: [],
     pocket: 0,

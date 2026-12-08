@@ -3,6 +3,7 @@ import { getTotalPathGems, getUncollectedRelicsOnPath } from './game.js';
 export function chooseAIMove(state, player, rng = Math.random) {
   const difficulty = player.aiDifficulty || state.aiDifficulty || 'medium';
   const personality = player.personality || 'balanced';
+  const aiBias = typeof player.aiBias === 'number' ? player.aiBias : 0; // -1..+1
   const cardsCount = state.path.length;
   const warnings = state.revealedHazards.length;
   const pocket = player.pocket;
@@ -10,23 +11,35 @@ export function chooseAIMove(state, player, rng = Math.random) {
   const uncollectedRelics = getUncollectedRelicsOnPath(state);
   const inCaveCount = state.players.filter((p) => p.inCave).length;
 
-  const persOffset = personality === 'cautious' ? -2 : personality === 'bold' ? 2 : 0;
+  let persOffset = 0;
+  if (personality === 'very_cautious') persOffset = -3;
+  else if (personality === 'cautious') persOffset = -1.5;
+  else if (personality === 'bold') persOffset = 1.5;
+  else if (personality === 'very_bold') persOffset = 3;
+  else if (personality === 'swing') {
+    persOffset = (state.currentExpedition + cardsCount) % 2 === 0 ? -2.5 : 2.5;
+  }
 
   if (difficulty === 'easy') {
-    // Easy: weak judgment & mistakes — ignores hazards/players, bails too early on tiny pockets
-    // or stays blindly too long regardless of warnings.
-    const earlyChance = personality === 'cautious' ? 0.65 : personality === 'bold' ? 0.35 : 0.5;
+    // Easy: weak judgment & mistakes — ignores hazards/players, bails too early or stays blindly
+    const baseEarly = personality === 'very_cautious' ? 0.68
+      : personality === 'cautious' ? 0.58
+      : personality === 'bold' ? 0.36
+      : personality === 'very_bold' ? 0.28
+      : personality === 'swing' ? ((state.currentExpedition + cardsCount) % 2 === 0 ? 0.62 : 0.32)
+      : 0.48;
+    const earlyChance = Math.min(0.85, Math.max(0.15, baseEarly + aiBias * 0.1));
     if (cardsCount >= 1 && pocket >= 2 && rng() < earlyChance) {
       return 'return';
     }
-    if (cardsCount >= 4 && rng() < 0.3) {
+    if (cardsCount >= 4 && rng() < 0.32 + aiBias * 0.08) {
       return 'return';
     }
     return 'continue';
   }
 
   if (difficulty === 'medium') {
-    // Medium: counts revealed hazards & remaining players, modulated by personality
+    // Medium: counts revealed hazards & remaining players, modulated by personality + aiBias
     if (warnings === 0) {
       return 'continue';
     }
@@ -35,24 +48,25 @@ export function chooseAIMove(state, player, rng = Math.random) {
     const guaranteedIfReturn = pocket + expectedPathShare;
     const relicVal = uncollectedRelics.reduce((s, r) => s + r.value, 0);
 
-    if (relicVal > 0 && inCaveCount <= 2 && warnings >= 1 && guaranteedIfReturn >= 4) {
+    if (relicVal > 0 && inCaveCount <= 2 && warnings >= 1 && guaranteedIfReturn >= 4 + aiBias) {
       return 'return';
     }
 
     const soloBonus = inCaveCount === 1 ? 5 : inCaveCount === 2 ? 2 : 0;
     const baseThreshold = warnings === 1 ? 11 : warnings === 2 ? 7 : warnings === 3 ? 4 : 2;
-    const jitter = Math.floor(rng() * 3) - 1;
+    const jitter = (rng() - 0.5) * 4;
+    const threshold = Math.max(2, baseThreshold + soloBonus + persOffset + aiBias * 3.2 + jitter);
 
-    if (guaranteedIfReturn >= Math.max(2, baseThreshold + soloBonus + persOffset + jitter)) {
+    if (guaranteedIfReturn >= threshold) {
       return 'return';
     }
-    if (warnings >= 3 && guaranteedIfReturn >= 3) {
+    if (warnings >= 3 && guaranteedIfReturn >= 3 + aiBias) {
       return 'return';
     }
     return 'continue';
   }
 
-  // Hard: exact deck-counting Expected Value (EV) optimizer with personality risk factor
+  // Hard: exact deck-counting Expected Value (EV) optimizer with 6 personalities + aiBias
   const remainingDeck = state.deck;
   const totalRemaining = remainingDeck.length;
   if (totalRemaining === 0) return 'return';
@@ -89,11 +103,17 @@ export function chooseAIMove(state, player, rng = Math.random) {
   const soloRelicBonus = inCaveCount === 1 ? relicValueOnPath : 0;
   const currentTotalIfReturn = guaranteedNow + soloRelicBonus;
 
-  // Personality risk multiplier prevents identical Hard bots from making identical moves & tying
-  const riskFactor = personality === 'cautious' ? 0.94 : personality === 'bold' ? 1.07 : 1.0;
+  const baseRisk = personality === 'very_cautious' ? 0.87
+    : personality === 'cautious' ? 0.93
+    : personality === 'bold' ? 1.07
+    : personality === 'very_bold' ? 1.14
+    : personality === 'swing' ? ((state.currentExpedition + cardsCount) % 2 === 0 ? 0.89 : 1.11)
+    : 1.0;
+
+  const riskFactor = baseRisk + aiBias * 0.11 + (rng() - 0.5) * 0.08;
   const expectedIfContinue = pSafe * (guaranteedNow + expectedShareNextTurn + soloRelicBonus) * riskFactor;
 
-  if (relicValueOnPath > 0 && inCaveCount === 2 && pCollapse <= 0.16 && guaranteedNow <= (personality === 'bold' ? 12 : 8)) {
+  if (relicValueOnPath > 0 && inCaveCount === 2 && pCollapse <= 0.16 && guaranteedNow <= (9 + persOffset + aiBias * 2)) {
     return 'continue';
   }
 
