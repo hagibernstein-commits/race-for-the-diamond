@@ -1,0 +1,20 @@
+{
+  "name": "המרוץ ליהלום - The Race for the Diamond",
+  "short_name": "המרוץ ליהלום",
+  "description": "משחק חקר מערות ואוצרות ל-2 עד 8 שחקנים (Diamant / Incan Gold)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#181B22",
+  "theme_color": "#181B22",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
