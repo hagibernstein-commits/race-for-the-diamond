@@ -45,6 +45,7 @@ export function createGame(config) {
     name: p.name,
     color: p.color,
     isAI: Boolean(p.isAI),
+    aiDifficulty: p.aiDifficulty || null,
     chest: 0,
     relics: [],
     pocket: 0,

@@ -478,7 +478,9 @@ function renderCave() {
       </div>
     </div>
 
-    <div class="players-grid">
+    ${
+      gameState.phase !== 'reveal'
+        ? `<div class="players-grid">
       ${gameState.players
         .map((p) => {
           const isCurrent = currentHuman && currentHuman.id === p.id && (!needPassScreen || passConfirmed);
@@ -501,7 +503,9 @@ function renderCave() {
           `;
         })
         .join('')}
-    </div>
+    </div>`
+        : ''
+    }
 
     ${gameState.phase === 'decision' ? renderDecisionArea(currentHuman, needPassScreen, pathGems, inCavePlayers.length) : ''}
     ${gameState.phase === 'reveal' ? renderRevealArea() : ''}

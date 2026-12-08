@@ -1,7 +1,7 @@
 import { getTotalPathGems, getUncollectedRelicsOnPath } from './game.js';
 
 export function chooseAIMove(state, player, rng = Math.random) {
-  const difficulty = state.aiDifficulty || 'medium';
+  const difficulty = player.aiDifficulty || state.aiDifficulty || 'medium';
   const cardsCount = state.path.length;
   const warnings = state.revealedHazards.length;
   const pocket = player.pocket;
@@ -10,26 +10,20 @@ export function chooseAIMove(state, player, rng = Math.random) {
   const inCaveCount = state.players.filter((p) => p.inCave).length;
 
   if (difficulty === 'easy') {
-    // Easy: ignores hazards & relics, returns after a random number of cards (sometimes early)
-    const randomStopAt = 2 + Math.floor(rng() * 5); // 2..6 cards
-    if (cardsCount >= randomStopAt && rng() < 0.65) {
+    // Easy: beginner/kid-like — ignores hazards and relics, plays timidly on small pockets
+    if (cardsCount >= 1 && pocket >= 2 && rng() < 0.55) {
       return 'return';
     }
-    if (cardsCount >= 1 && pocket >= 10 && rng() < 0.5) {
+    if (cardsCount >= 3 && rng() < 0.45) {
       return 'return';
     }
     return 'continue';
   }
 
   if (difficulty === 'medium') {
-    // Medium: counts revealed hazards, factors in remaining players (inCaveCount),
-    // and avoids all bots bailing in lockstep on the exact same turn.
+    // Medium: counts revealed hazards & remaining players, uses heuristic thresholds
+    // (does not count exact remaining deck composition).
     if (warnings === 0) {
-      // 0% collapse risk: never return unless there's a huge solo-snipe opportunity
-      const relicVal = uncollectedRelics.reduce((s, r) => s + r.value, 0);
-      if (inCaveCount <= 2 && relicVal > 0 && pocket + pathGems >= 10) {
-        return 'return';
-      }
       return 'continue';
     }
 
@@ -37,29 +31,24 @@ export function chooseAIMove(state, player, rng = Math.random) {
     const guaranteedIfReturn = pocket + expectedPathShare;
     const relicVal = uncollectedRelics.reduce((s, r) => s + r.value, 0);
 
-    // If few players remain in cave, each treasure card is worth much more, so push deeper!
-    const soloBonus = inCaveCount === 1 ? 6 : inCaveCount === 2 ? 3 : 0;
-    // Slight per-decision jitter (-2..+2) so Medium bots don't all return on the exact same card
-    const jitter = Math.floor(rng() * 5) - 2;
-
     if (relicVal > 0 && inCaveCount <= 2 && warnings >= 1 && guaranteedIfReturn >= 4) {
       return 'return';
     }
 
-    // With 5 hazard types (15 cards), 1 warning = ~7-9% collapse risk, 2 = ~15-18%, 3+ = ~25%+
-    const baseThreshold = warnings === 1 ? 13 : warnings === 2 ? 9 : warnings === 3 ? 6 : 4;
-    const targetThreshold = Math.max(3, baseThreshold + soloBonus + jitter);
+    const soloBonus = inCaveCount === 1 ? 5 : inCaveCount === 2 ? 2 : 0;
+    const baseThreshold = warnings === 1 ? 11 : warnings === 2 ? 7 : warnings === 3 ? 4 : 2;
+    const jitter = Math.floor(rng() * 3) - 1; // -1..+1
 
-    if (guaranteedIfReturn >= targetThreshold) {
+    if (guaranteedIfReturn >= Math.max(2, baseThreshold + soloBonus + jitter)) {
       return 'return';
     }
-    if (warnings >= 3 && guaranteedIfReturn >= 4 && rng() < 0.7) {
+    if (warnings >= 3 && guaranteedIfReturn >= 3) {
       return 'return';
     }
     return 'continue';
   }
 
-  // Hard: counts remaining deck composition, exact hazard probability, expected value & relic solo calculation
+  // Hard: exact deck-counting Expected Value (EV) optimizer
   const remainingDeck = state.deck;
   const totalRemaining = remainingDeck.length;
   if (totalRemaining === 0) return 'return';
@@ -79,38 +68,34 @@ export function chooseAIMove(state, player, rng = Math.random) {
     }
   }
 
-  const pCollapse = dangerCards / totalRemaining;
   const pSafe = safeCards / totalRemaining;
+  const pCollapse = dangerCards / totalRemaining;
+
+  // Never leave when collapse probability is 0%
+  if (pCollapse === 0) {
+    return 'continue';
+  }
+
   const avgTreasureIfSafe = safeCards > 0 ? remainingTreasureSum / safeCards : 0;
+  // Use continuous expected share (not truncated floor) for accurate EV
+  const expectedShareNextTurn = avgTreasureIfSafe / Math.max(1, inCaveCount);
 
-  // Estimate expected gain from continuing 1 more turn vs returning now
-  const expectedShareNextTurn = Math.floor(avgTreasureIfSafe / Math.max(1, inCaveCount));
+  const pathShareNow = Math.floor(pathGems / Math.max(1, inCaveCount));
+  const guaranteedNow = pocket + pathShareNow;
+
   const relicValueOnPath = uncollectedRelics.reduce((s, r) => s + r.value, 0);
+  const soloRelicBonus = inCaveCount === 1 ? relicValueOnPath : 0;
+  const currentTotalIfReturn = guaranteedNow + soloRelicBonus;
 
-  // If there is a relic and few players are in the cave, returning might snipe it
-  if (relicValueOnPath > 0) {
-    if (inCaveCount === 1) {
-      // Already alone! Can stay if collapse risk is low (< 12%) to grab more treasure, otherwise take the relic
-      if (pCollapse >= 0.12 || pocket >= 6) return 'return';
-      return 'continue';
-    }
-    // Multiple players in cave: if low hazard risk and others might leave, staying could leave us alone for the relic!
-    if (inCaveCount === 2 && pCollapse < 0.14 && pocket < 8) {
-      return 'continue';
-    }
-    if (pCollapse >= 0.14) {
-      return 'return';
-    }
+  // Expected value of continuing 1 more turn (assuming worst-case no others leave, plus path gems)
+  const expectedIfContinue = pSafe * (guaranteedNow + expectedShareNextTurn + soloRelicBonus);
+
+  // If 2 players remain and there's a relic, staying can win the solo relic if the other leaves
+  if (relicValueOnPath > 0 && inCaveCount === 2 && pCollapse <= 0.16 && guaranteedNow <= 10) {
+    return 'continue';
   }
 
-  const guaranteedNow = pocket + Math.floor(pathGems / Math.max(1, inCaveCount));
-  const expectedIfContinue = pSafe * (guaranteedNow + expectedShareNextTurn);
-
-  // Risk-adjusted comparison (slight risk aversion when holding a lot of gems)
-  if (guaranteedNow > 0 && expectedIfContinue <= guaranteedNow * 1.03) {
-    return 'return';
-  }
-  if (pCollapse >= 0.22 && guaranteedNow >= 4) {
+  if (currentTotalIfReturn > 0 && expectedIfContinue <= currentTotalIfReturn) {
     return 'return';
   }
 
