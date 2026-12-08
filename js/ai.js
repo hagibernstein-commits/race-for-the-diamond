@@ -2,6 +2,7 @@ import { getTotalPathGems, getUncollectedRelicsOnPath } from './game.js';
 
 export function chooseAIMove(state, player, rng = Math.random) {
   const difficulty = player.aiDifficulty || state.aiDifficulty || 'medium';
+  const personality = player.personality || 'balanced';
   const cardsCount = state.path.length;
   const warnings = state.revealedHazards.length;
   const pocket = player.pocket;
@@ -9,20 +10,23 @@ export function chooseAIMove(state, player, rng = Math.random) {
   const uncollectedRelics = getUncollectedRelicsOnPath(state);
   const inCaveCount = state.players.filter((p) => p.inCave).length;
 
+  const persOffset = personality === 'cautious' ? -2 : personality === 'bold' ? 2 : 0;
+
   if (difficulty === 'easy') {
-    // Easy: beginner/kid-like — ignores hazards and relics, plays timidly on small pockets
-    if (cardsCount >= 1 && pocket >= 2 && rng() < 0.55) {
+    // Easy: weak judgment & mistakes — ignores hazards/players, bails too early on tiny pockets
+    // or stays blindly too long regardless of warnings.
+    const earlyChance = personality === 'cautious' ? 0.65 : personality === 'bold' ? 0.35 : 0.5;
+    if (cardsCount >= 1 && pocket >= 2 && rng() < earlyChance) {
       return 'return';
     }
-    if (cardsCount >= 3 && rng() < 0.45) {
+    if (cardsCount >= 4 && rng() < 0.3) {
       return 'return';
     }
     return 'continue';
   }
 
   if (difficulty === 'medium') {
-    // Medium: counts revealed hazards & remaining players, uses heuristic thresholds
-    // (does not count exact remaining deck composition).
+    // Medium: counts revealed hazards & remaining players, modulated by personality
     if (warnings === 0) {
       return 'continue';
     }
@@ -37,9 +41,9 @@ export function chooseAIMove(state, player, rng = Math.random) {
 
     const soloBonus = inCaveCount === 1 ? 5 : inCaveCount === 2 ? 2 : 0;
     const baseThreshold = warnings === 1 ? 11 : warnings === 2 ? 7 : warnings === 3 ? 4 : 2;
-    const jitter = Math.floor(rng() * 3) - 1; // -1..+1
+    const jitter = Math.floor(rng() * 3) - 1;
 
-    if (guaranteedIfReturn >= Math.max(2, baseThreshold + soloBonus + jitter)) {
+    if (guaranteedIfReturn >= Math.max(2, baseThreshold + soloBonus + persOffset + jitter)) {
       return 'return';
     }
     if (warnings >= 3 && guaranteedIfReturn >= 3) {
@@ -48,7 +52,7 @@ export function chooseAIMove(state, player, rng = Math.random) {
     return 'continue';
   }
 
-  // Hard: exact deck-counting Expected Value (EV) optimizer
+  // Hard: exact deck-counting Expected Value (EV) optimizer with personality risk factor
   const remainingDeck = state.deck;
   const totalRemaining = remainingDeck.length;
   if (totalRemaining === 0) return 'return';
@@ -71,13 +75,11 @@ export function chooseAIMove(state, player, rng = Math.random) {
   const pSafe = safeCards / totalRemaining;
   const pCollapse = dangerCards / totalRemaining;
 
-  // Never leave when collapse probability is 0%
   if (pCollapse === 0) {
     return 'continue';
   }
 
   const avgTreasureIfSafe = safeCards > 0 ? remainingTreasureSum / safeCards : 0;
-  // Use continuous expected share (not truncated floor) for accurate EV
   const expectedShareNextTurn = avgTreasureIfSafe / Math.max(1, inCaveCount);
 
   const pathShareNow = Math.floor(pathGems / Math.max(1, inCaveCount));
@@ -87,11 +89,11 @@ export function chooseAIMove(state, player, rng = Math.random) {
   const soloRelicBonus = inCaveCount === 1 ? relicValueOnPath : 0;
   const currentTotalIfReturn = guaranteedNow + soloRelicBonus;
 
-  // Expected value of continuing 1 more turn (assuming worst-case no others leave, plus path gems)
-  const expectedIfContinue = pSafe * (guaranteedNow + expectedShareNextTurn + soloRelicBonus);
+  // Personality risk multiplier prevents identical Hard bots from making identical moves & tying
+  const riskFactor = personality === 'cautious' ? 0.94 : personality === 'bold' ? 1.07 : 1.0;
+  const expectedIfContinue = pSafe * (guaranteedNow + expectedShareNextTurn + soloRelicBonus) * riskFactor;
 
-  // If 2 players remain and there's a relic, staying can win the solo relic if the other leaves
-  if (relicValueOnPath > 0 && inCaveCount === 2 && pCollapse <= 0.16 && guaranteedNow <= 10) {
+  if (relicValueOnPath > 0 && inCaveCount === 2 && pCollapse <= 0.16 && guaranteedNow <= (personality === 'bold' ? 12 : 8)) {
     return 'continue';
   }
 

@@ -40,12 +40,15 @@ export function createGame(config) {
     ? RELIC_VALUES.map((val, idx) => ({ id: `r_${idx + 1}`, type: 'relic', value: val }))
     : [];
 
+const PERSONALITIES = ['cautious', 'balanced', 'bold'];
+
   const gamePlayers = players.map((p, idx) => ({
     id: p.id || `p_${idx + 1}`,
     name: p.name,
     color: p.color,
     isAI: Boolean(p.isAI),
     aiDifficulty: p.aiDifficulty || null,
+    personality: p.personality || PERSONALITIES[idx % PERSONALITIES.length],
     chest: 0,
     relics: [],
     pocket: 0,

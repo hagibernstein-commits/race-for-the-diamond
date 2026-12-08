@@ -352,15 +352,29 @@ function renderSetup() {
     })
   );
 
+  function getUniqueDefaultName(isAI, excludeIndex) {
+    const prefix = isAI ? s.botDefault : s.playerDefault;
+    const existing = new Set(
+      setupConfig.players
+        .filter((_, i) => i !== excludeIndex)
+        .map((pl) => pl.name.trim())
+    );
+    let num = 1;
+    while (existing.has(`${prefix} ${num}`)) {
+      num += 1;
+    }
+    return `${prefix} ${num}`;
+  }
+
   appEl.querySelectorAll('[data-type-idx]').forEach((btn) =>
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.typeIdx);
       const p = setupConfig.players[idx];
       p.isAI = !p.isAI;
-      if (p.isAI && (p.name.startsWith(s.playerDefault) || p.name === '')) {
-        p.name = `${s.botDefault} ${idx + 1}`;
-      } else if (!p.isAI && (p.name.startsWith(s.botDefault) || p.name === '')) {
-        p.name = `${s.playerDefault} ${idx + 1}`;
+      if (p.isAI && (p.name.startsWith(s.playerDefault) || p.name.trim() === '')) {
+        p.name = getUniqueDefaultName(true, idx);
+      } else if (!p.isAI && (p.name.startsWith(s.botDefault) || p.name.trim() === '')) {
+        p.name = getUniqueDefaultName(false, idx);
       }
       render();
     })
@@ -814,8 +828,8 @@ function renderSummary() {
       </div>
     </section>
 
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      <button id="btn-play-again" class="btn btn-continue btn-xl btn-block">${s.playAgainBtn}</button>
+    <div class="summary-sticky-actions">
+      <button id="btn-play-again" class="btn btn-continue btn-lg btn-block">${s.playAgainBtn}</button>
       <button id="btn-back-menu" class="btn btn-secondary btn-lg btn-block">${s.backToMenuBtn}</button>
     </div>
   `;

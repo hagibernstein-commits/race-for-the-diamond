@@ -389,19 +389,26 @@ h1, h2, h3, p {
   overflow-x: auto;
   padding: 2px 2px 4px;
   scroll-behavior: smooth;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.path-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .cave-card {
   width: 78px;
   min-width: 78px;
-  height: 88px;
+  min-height: 98px;
+  height: auto;
   border-radius: var(--radius-md);
-  padding: 5px 4px;
+  padding: 6px 5px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
+  gap: 2px;
   position: relative;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   animation: popIn 0.22s ease-out;
@@ -427,16 +434,16 @@ h1, h2, h3, p {
 }
 
 .cave-card-label {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   opacity: 0.85;
 }
 
 .cave-card-val {
-  font-size: 1.65rem;
+  font-size: 1.4rem;
   font-weight: 900;
-  line-height: 1;
+  line-height: 1.05;
 }
 
 .remainder-badge {
@@ -619,6 +626,17 @@ h1, h2, h3, p {
 .action-pill.return {
   background: rgba(245, 158, 11, 0.22);
   color: #FCD34D;
+}
+
+.summary-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0 6px;
+  background: linear-gradient(180deg, rgba(20, 23, 30, 0) 0%, var(--bg-page) 24%);
 }
 
 /* Score Table */
