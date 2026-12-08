@@ -1,4 +1,4 @@
-const CACHE_NAME = 'race-for-the-diamond-v5';
+const CACHE_NAME = 'race-for-the-diamond-v6';
 const ASSETS = [
   './',
   './index.html',

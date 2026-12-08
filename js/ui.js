@@ -799,7 +799,7 @@ function renderSummary() {
       <h1 style="font-size:1.55rem;font-weight:900;color:#FDE68A;margin-top:4px;">${winnerHeading}</h1>
     </div>
 
-    <section class="panel">
+    <section class="panel" style="margin-bottom:132px;">
       <div class="score-table">
         ${sorted
           .map((p) => {
