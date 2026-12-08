@@ -614,11 +614,10 @@ function renderRevealArea() {
   );
 
   return `
-    <section class="panel">
+    <section class="panel" style="margin-bottom:76px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
         <h2 class="panel-title" style="color:var(--text-main);font-size:1.05rem;margin:0;">${s.revealTitle}</h2>
       </div>
-      <button id="btn-draw-next" class="btn btn-primary btn-lg btn-block" style="margin-bottom:10px;">${s.drawNextBtn}</button>
       <div class="reveal-list">
         ${participants
           .map((p) => {
@@ -638,6 +637,9 @@ function renderRevealArea() {
           .join('')}
       </div>
     </section>
+    <div class="sticky-action-bar">
+      <button id="btn-draw-next" class="btn btn-primary btn-lg btn-block">${s.drawNextBtn}</button>
+    </div>
   `;
 }
 
